@@ -18,6 +18,10 @@ from lupaxa.proc_aquarium.sample import ProcessSample
 from lupaxa.proc_aquarium.session import Session
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+# A real audio driver asks macOS for a latency task policy and prints
+# "Task Policy set failed: 4 ((os/kern)) invalid argument". This app is silent.
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+os.environ["SDL_AUDIO_DRIVER"] = "dummy"
 warnings.filterwarnings("ignore", message=r"pkg_resources is deprecated", category=UserWarning)
 
 import pygame  # noqa: E402
@@ -68,10 +72,13 @@ def run(settings: Settings, source: ProcessSource, killer: Callable[[int], None]
     from lupaxa.proc_aquarium.dock import prepare, show
 
     prepare()
-    pygame.init()
+    pygame.display.init()
+    pygame.font.init()
     pygame.display.set_caption("Proc Aquarium")
     screen = pygame.display.set_mode(WINDOW, pygame.RESIZABLE)
     show()
+    screen.fill(PALETTE.get(settings.theme, PALETTE["reef"])["top"])
+    pygame.display.flip()
     clock = pygame.time.Clock()
     aquarium = _Window(settings, source, killer, screen)
     aquarium.place()

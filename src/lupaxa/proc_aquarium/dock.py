@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import warnings
 from pathlib import Path
 
 APP_NAME = "Proc Aquarium"
@@ -77,10 +76,12 @@ def _ensure_bundle() -> str:
     resources = root / "Contents/Resources"
     executable = macos / "Proc Aquarium"
     icon = resources / "icon.icns"
+    plist = root / "Contents/Info.plist"
     source = Path(sys.executable).resolve()
     stamp = f"fullbleed-1\n{source}\n{source.stat().st_mtime_ns}\n{source.stat().st_size}\n{ICON.stat().st_mtime_ns}\n{ICON.stat().st_size}\n"
     stamp_path = resources / "build-stamp.txt"
-    if not executable.is_file() or not icon.is_file() or not stamp_path.is_file() or stamp_path.read_text(encoding="utf-8") != stamp:
+    fresh = not executable.is_file() or not icon.is_file() or not plist.is_file() or not stamp_path.is_file() or stamp_path.read_text(encoding="utf-8") != stamp
+    if fresh:
         if root.exists():
             shutil.rmtree(root)
         macos.mkdir(parents=True)
@@ -88,9 +89,9 @@ def _ensure_bundle() -> str:
         shutil.copy2(source, executable)
         executable.chmod(0o755)
         _write_icns(icon)
+        plist.write_text(_plist(), encoding="utf-8")
         stamp_path.write_text(stamp, encoding="utf-8")
-    (root / "Contents/Info.plist").write_text(_plist(), encoding="utf-8")
-    _sign(root)
+        _sign(root)
     return str(executable)
 
 
@@ -99,23 +100,12 @@ def _sign(root: Path) -> None:
 
 
 def _write_icns(destination: Path) -> None:
-    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
-    warnings.filterwarnings("ignore", message=r"pkg_resources is deprecated", category=UserWarning)
-    import pygame
-
-    pygame.init()
-    picture = pygame.image.load(ICON)
     with tempfile.TemporaryDirectory() as temp:
         iconset = Path(temp) / "icon.iconset"
         iconset.mkdir()
         for pixels, name in _ICON_SIZES:
-            scaled = pygame.transform.smoothscale(picture, (pixels, pixels))
-            flat = pygame.Surface((pixels, pixels))
-            flat.fill((24, 92, 128))
-            flat.blit(scaled, (0, 0))
-            pygame.image.save(flat, iconset / name)
+            subprocess.run(["/usr/bin/sips", "-z", str(pixels), str(pixels), str(ICON), "--out", str(iconset / name)], check=True, capture_output=True)  # noqa: S603
         subprocess.run(["/usr/bin/iconutil", "-c", "icns", str(iconset), "-o", str(destination)], check=True, capture_output=True)  # noqa: S603
-    pygame.quit()
 
 
 def _plist() -> str:
