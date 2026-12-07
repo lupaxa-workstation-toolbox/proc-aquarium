@@ -1,0 +1,38 @@
+# Copy this file to ~/.config/proc-aquarium/config.toml, or pass it with --config.
+# Omit a key to keep its default. A command-line flag wins over the file.
+
+# CPU percent that puts a glow behind an animal. From 0 to 100.
+cpu_threshold = 50
+
+# Resident memory, in MiB, that puts a glow behind an animal.
+memory_threshold_mb = 512
+
+# Seconds between samples.
+refresh_seconds = 1
+
+# reef, dusk, or mono. mono draws the photographs in grey.
+theme = "reef"
+
+# How many processes to draw. The rest are only counted.
+max_fish = 80
+
+# Which processes fill empty seats: both, cpu, or memory.
+# both rotates the hottest CPU and the largest memory.
+# cpu keeps the hottest CPU. memory keeps the largest memory.
+select = "both"
+
+# Process names to leave out of the tank. A string or a list. Globs are allowed.
+hide = ["kernel_task"]
+
+# Upper memory bound for each animal, in MiB, in this order.
+# Each bound must be greater than the one before it.
+# A shark is anything above octopus_mb.
+seahorse_mb = 100
+goldfish_mb = 200
+starfish_mb = 300
+clownfish_mb = 400
+tang_mb = 500
+jellyfish_mb = 600
+puffer_mb = 700
+turtle_mb = 850
+octopus_mb = 1024
